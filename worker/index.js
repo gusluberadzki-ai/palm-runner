@@ -116,7 +116,7 @@ async function online(request,db,path,origin) {
   if(path==='activity'){
     const mode=publicRoom(room)?.mode;
     if(mode&&mode!=='combat'&&['combat','hit','recover'].includes(input.action))return reply(409,{error:'Player combat is disabled in this public lobby.'});
-    const result=await roomActivity(db,room,row.id,input,now,ttl,request.headers.get('oai-authenticated-user-id'));
+    const result=await roomActivity(db,room,row.id,input,now,ttl,null);
     return reply(result.error?409:200,{...result,serverTime:now});
   }
   const pose=cleanPosition(input.pose);

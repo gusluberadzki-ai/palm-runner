@@ -1,0 +1,9 @@
+{
+  "name": "palm-runner",
+  "private": true,
+  "scripts": {
+    "build": "node worker/build.mjs",
+    "deploy": "npm run build && wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
+  "devDependencies": {"wrangler": "^4.0.0"}
+}

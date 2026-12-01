@@ -2,9 +2,11 @@
 
 An original browser-based open-world driving game set in Solana County.
 
-**[Play Palm Runner online](https://palm-runner-solana-bay.astralgown2.chatgpt.site/)**
+**[Play solo on GitHub Pages](https://gusluberadzki-ai.github.io/palm-runner/)**
 
-Choose **Online free roam** to find the public lobbies. Solana Free Roam and the County Race Club disable player-versus-player combat. Breakwater Arena allows players to opt in. Each lobby holds up to eight active players. You can also create an unlisted room and share its invite.
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/gusluberadzki-ai/palm-runner)
+
+On a deployed Cloudflare copy, choose **Online free roam** to find the public lobbies. Solana Free Roam and the County Race Club disable player-versus-player combat. Breakwater Arena allows players to opt in. Each lobby holds up to eight active players. You can also create an unlisted room and share its invite.
 
 ## Controls
 
@@ -14,4 +16,4 @@ Choose **Online free roam** to find the public lobbies. Solana Free Roam and the
 
 ## Source
 
-Open `dist/index.html` in a browser for offline solo play. For the online build, run `node worker/build.mjs` and serve the generated `dist/server/index.js` as a Cloudflare Worker with a D1 database bound as `DB`. Apply the migrations in `drizzle/` in numerical order. Persistent online garages use the hosted site's authenticated account context.
+Open `dist/index.html` in a browser for offline solo play. For the online build, run `node worker/build.mjs` and serve the generated `dist/server/index.js` as a Cloudflare Worker with a D1 database bound as `DB`. Apply the migrations in `drizzle/` in numerical order. This standalone build supports guest multiplayer. Account-based garages require an independent identity provider and are disabled here.
