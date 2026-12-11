@@ -1,0 +1,1 @@
+For each Palm Runner gameplay release, publish the matching game HTML to GitHub Pages and the existing ChatGPT Site. Keep the host-specific backend configuration for each target. Verify both live builds, and report any deployment that remains pending or blocked.
