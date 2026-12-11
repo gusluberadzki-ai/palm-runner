@@ -169,7 +169,7 @@ const highEndFleet=[
  ['Anvil Interceptor','muscle',65,24,5,22900,'Armored V8 restomod'],
  ['Dust Devil 390','muscle',57,21,4,14100,'Raised V8 with long-travel suspension'],
  ['Orion Twin Six','tuner',67,23,3,18900,'Twin-turbo inline six'],
- ['Kestrel R34','tuner',71,24,5,22900,'All-wheel-drive twin-turbo six'],
+ ['Kestrel R34','tuner',71,24,5,22900,'Skyline-inspired AWD twin-turbo six with factory nitrous'],
  ['Lotus Bay R3','tuner',65,22,2,16700,'Triple-rotor track build'],
  ['Sundown 2J','tuner',73,25,7,24200,'High-boost 3.0 L straight six'],
  ['Apex D2','tuner',62,21,6,15400,'Close-ratio drift four'],
@@ -2071,6 +2071,28 @@ function catalogModel(i,color){
       block(a*w*.88,b+.025,1.16,.16,.10,1.93,color);
       block(a*w*.65,b+.045,1.63,.167,.12,.26,dark);
     }
+  }
+  if(s.name==='Kestrel R34'){
+    const frontZ=-l-.059,backZ=l+.084;
+    block(0,y+.044,frontZ,w*1.70,.064,.16,'#17242d');
+    block(0,b-.29,frontZ,w*.91,.17,.031,'#101720');
+    for(let j=-4;j<=4;j++)block(j*.075,b-.285,frontZ-.019,.018,.15,.019,'#38454d');
+    for(const side of [-1,1]){
+      block(side*w*.57,headY-.019,frontZ,.41,.137,.036,'#253b4b');
+      block(side*w*.57,headY+.023,frontZ-.028,.35,.051,.024,'#d3edf6');
+      for(const [offset,radius] of [[-.108,.097],[.121,.121]]){
+        const x=side*(w*.57+offset),yy=b-.083;
+        for(let j=0;j<18;j++){
+          const a=j*T/18,d=(j+1)*T/18;
+          const pt=(angle,r)=>[x+r*Math.cos(angle),yy+r*Math.sin(angle),backZ];
+          quad(pt(a,radius),pt(d,radius),pt(d,radius*.65),pt(a,radius*.65),'#ff3e51');
+        }
+      }
+      block(side*w*.52,b+.04,l*.76,.097,.30,.21,'#283943');
+      block(side*w*.88,b+.29,l*.78,.063,.136,.43,color);
+      block(side*w*.34,b-.335,backZ+.01,.22,.095,.115,'#647a82');
+    }
+    block(0,b+.325,l*.77,w*1.76,.071,.44,color);
   }
   if(family==='pickup')block(0,b+.025,1.23,w*1.60,.055,1.72,dark);
   if(family==='muscle'&&n>=2)block(0,b-.015,-1.22,.38+(n%3)*.095,.16+(n%2)*.08,.52,dark);
@@ -4172,12 +4194,13 @@ function gearInteraction(){if(inside){indoorUse();return true;}if(ride)return fa
       {name:'Street turbo',price:750,info:'Boost comes on earlier. Adds up to 27% acceleration under throttle.'},
       {name:'Track turbo',price:1300,info:'Larger turbo spools later. Adds up to 43% acceleration and 6% top speed.'}]},
     {key:'gears',name:'Transmission',stages:[{name:'Close-ratio gearbox',price:625,info:'Quicker acceleration and a 9% higher speed limit.'}]},
+    {key:'nitrous',name:'Nitrous',stages:[{name:'Nitrous kit',price:590,info:'Hold X under throttle for a short boost. Recharges once released.'}]},
     {key:'grip',name:'Tyres',stages:[{name:'Sport tyres',price:425,info:'More cornering grip and less sliding under power.'}]},
     {key:'brakes',name:'Brakes',stages:[{name:'Performance brakes',price:375,info:'Shorter stopping distance when braking.'}]},
     {key:'body',name:'Body',stages:[{name:'Reinforced panels',price:525,info:'Takes less damage from crashes and incoming shots.'}]}
   ];
   const paintNames=['Sunset red','Lagoon teal','Amber gold','Orchid purple','Sandstone','Steel blue','Pearl white'];
-  const stockTune={turbo:0,gears:0,grip:0,brakes:0,body:0};
+  const stockTune={neon:0,nitrous:0,turbo:0,gears:0,grip:0,brakes:0,body:0};
   function tuneFor(c){return c.tune||stockTune;}
   function readBuild(id,type){
     const build=Object.hasOwn(data.builds,id)?data.builds[id]:null;
@@ -4186,8 +4209,9 @@ function gearInteraction(){if(inside){indoorUse();return true;}if(ride)return fa
   function applyBuild(c,id){
     const build=readBuild(id,c.type);
     c.workshopId=id;c.dream=cleanDream(build?.dream);
-    c.tune={...stockTune,...rareBuilds[c.type]?.tune};
+    c.tune={...stockTune,neon:names[c.type]==='Kestrel R34'?1:0,...rareBuilds[c.type]?.tune};
     if(!build)return;
+    c.tune.neon=cl(Math.floor(Number(build.neon)||0),0,4);
     for(const part of upgrades)c.tune[part.key]=cl(Math.floor(Number(build[part.key])||0),0,part.stages.length);
     if(Number.isInteger(build.color)&&colors[build.color])c.color=build.color;
   }
@@ -4204,7 +4228,7 @@ function gearInteraction(){if(inside){indoorUse();return true;}if(ride)return fa
     return !carTrial&&!!c&&c===ride&&roadVehicle(c.type)&&dist(c,garage)<8&&Math.abs(c.v)<1.5&&!heat&&c.hp>0;
   }
   function installPart(c,key,stage,price){
-    if(!canTune(c)||data.cash<price||tuneFor(c)[key]!==stage-1||key==='turbo'&&!canTurboDream(c.dream?.engine))return;
+    if(!canTune(c)||data.cash<price||(tuneFor(c)[key]||0)!==stage-1||key==='turbo'&&!canTurboDream(c.dream?.engine))return;
     c.tune={...tuneFor(c),[key]:stage};
     if(key==='turbo')c.boost=0;
     registerBuild(c);
@@ -4290,6 +4314,13 @@ function gearInteraction(){if(inside){indoorUse();return true;}if(ride)return fa
           button(next.name+' • '+cash(next.price),()=>installPart(c,part.key,level+1,next.price)).disabled=data.cash<next.price;
         }else button(part.stages.at(-1).name+' • Fitted',()=>{}).disabled=true;
       }
+      for(const [i,label] of ['Off','Ice blue','Violet','Hot pink','Mint'].entries()){
+        const price=i?150:0;
+        button('Underglow: '+label+(i?' • $150':''),()=>{
+          if(!canTune(c)||data.cash<price)return;
+          c.tune={...tuneFor(c),neon:i};data.cash-=price;registerBuild(c);save();panel('tuning');
+        }).disabled=(current.neon||0)===i||data.cash<price;
+      }
       button('Respray',()=>panel('paint'));
     }
     button('Back to garage',()=>panel('garage'));
@@ -4322,6 +4353,7 @@ function gearInteraction(){if(inside){indoorUse();return true;}if(ride)return fa
     }
     if(skidMarks.length>230)skidMarks.splice(0,skidMarks.length-230);
   }
+  function hasNitrous(c){return c.type!==19&&(tuneFor(c).nitrous||names[c.type]==='Kestrel R34');}
   function drive(dt){
     if(sprint?.phase==='countdown'&&sprint.player===ride){ride.v=ride.vx=ride.vz=0;return;}
     if(helicopter(ride.type))return flyHeli(ride,dt);
@@ -4336,12 +4368,14 @@ function gearInteraction(){if(inside){indoorUse();return true;}if(ride)return fa
     const setup=dreamPower(c.dream,tune);
     const brake=spec.brake*(1+tune.brakes*.33);
     const boost=c.hp>0&&setup.turbo?turboDrive(c,tune,go,hand,dt):0;
+    c.nosActive=!!(hasNitrous(c)&&keys.x&&go>0&&!hand&&c.v>2&&c.hp>0&&(c.nos??1)>0);
+    c.nos=cl((c.nos??1)+(c.nosActive?-.31:keys.x?0:.12)*dt,0,1);
     c.braking=hand||(go<0&&c.v>.6)||(go>0&&c.v<-.6);
     c.steer=mix(c.steer,left*.49+(c.tyres||0)*Math.sin(clock*8)*cl(v/15,0,1)*.16,1-Math.exp(-dt*(c.type===4?5:9)));if(c.hp<=0){c.v=c.vx=c.vz=c.boost=0;return;}
-    if(go)c.v+=dt*(go>0?(c.v<-.6?brake:power[c.type]*setup.accel*(rareBuilds[c.type]?.motor||1)*(1+tune.gears*.10+boost)):c.v>.6?-brake:-8);
+    if(go)c.v+=dt*(go>0?(c.v<-.6?brake:power[c.type]*setup.accel*(rareBuilds[c.type]?.motor||1)*(1+tune.gears*.10+boost+(c.nosActive?.72:0))):c.v>.6?-brake:-8);
     else c.v-=Math.sign(c.v)*Math.min(v,(1.35+v*.075)*dt);
     c.v*=Math.exp(-dt*(.09+(hand?.55+tune.brakes*.20:0)));
-    c.v=cl(c.v,-8,Math.min(towJob?.attached&&towJob.truck===c?15:Infinity,maxV[c.type]*setup.speed*(road?1:stance===2?.81:.58))*(.48+.52*c.hp/100)*(1-(c.tyres||0)*.34));
+    c.v=cl(c.v,-8,Math.min(towJob?.attached&&towJob.truck===c?15:Infinity,maxV[c.type]*setup.speed*(c.nosActive?1.16:1)*(road?1:stance===2?.81:.58))*(.48+.52*c.hp/100)*(1-(c.tyres||0)*.34));
     const turn=c.type===19&&v<2?left*.58*dt:c.steer/.49*Math.sign(c.v)*cl(v/3,0,1)*spec.turn*(hand?1.54:1)/(1+v*.036)*dt;
     c.roll=mix(c.roll,spec.roll*c.steer/.49*cl(v/14,0,1),1-Math.exp(-dt*5));
     let k=1-Math.exp(-dt*spec.grip*setup.corner*(1+tune.grip*.25)*(hand?.24:road?(stance===3?1.23:stance===1?1.10:1):stance===2?.96:.68));
@@ -5221,7 +5255,7 @@ function startCarTrial(spec){
   const a=driftLine[0],b=driftLine[1],h=Math.atan2(a.x-b.x,a.z-b.z);
   const c=car(a.x,a.z,h,spec.type,spec.color,'demo');
   if(!placeCar(c,a.x,a.z,h)||dist(c,a)>5)return ping('Test circuit is occupied.');
-  c.tune={...stockTune,...rareBuilds[c.type]?.tune};
+  c.tune={...stockTune,neon:names[c.type]==='Kestrel R34'?1:0,...rareBuilds[c.type]?.tune};
   for(const item of upgrades)if(Number.isInteger(spec[item.key]))c.tune[item.key]=spec[item.key];
   c.dream=cleanDream(spec.dream);c.personal=true;
   const original=ride;
@@ -6310,7 +6344,20 @@ function indoorView(){
     }
     if(gl)gl.viewport(0,0,cv.width,cv.height)
   }
+  const neonMeshes=['#48cdff','#9667ff','#ff55b5','#58fbc2'].map(color=>{
+    for(let ring=0;ring<4;ring++){
+      const size=1-ring*.18;
+      for(let j=0;j<32;j++){
+        const a=j*T/32,b=(j+1)*T/32;
+        const p=(t,r)=>[1.52*r*Math.cos(t),.001*ring,2.54*r*Math.sin(t)];
+        quad(p(a,size),p(b,size),p(b,size-.19),p(a,size-.19),color,.28+ring*.16);
+      }
+    }
+    return mesh();
+  });
   function drawRoadModel(c,y){
+    const neon=tuneFor(c).neon|| (tuneFor(c).neon===undefined&&names[c.type]==='Kestrel R34'?1:0);
+    if(roadVehicle(c.type)&&c.hp>0&&!c.alt&&!water(c.x,c.z)&&neonMeshes[neon-1])draw(neonMeshes[neon-1],c.x,y+.023,c.z,c.h);
     draw(vehicleModel(c.type,c.color,c.dream?.rims||0),c.x,y,c.z,c.h,0,c);
     drawDreamBody(c,y);
     if(c.type===19){
@@ -6574,7 +6621,9 @@ function indoorView(){
     $('unit').textContent=ride?'KM/H':'';
     $('vehicle').textContent=ride?currentCarName(ride)+' • '+Math.max(0,Math.ceil(ride.hp))+'%':(inside?inside.name:water(p.x,p.z)?'Swimming':'On foot');
     refreshInfo();
-    if(ride&&roadVehicle(ride.type)&&tuneFor(ride).turbo){
+    if(ride&&roadVehicle(ride.type)&&hasNitrous(ride)){
+      $('weapon').textContent='NOS '+Math.round((ride.nos??1)*100)+'% • Hold X + W';
+    }else if(ride&&roadVehicle(ride.type)&&tuneFor(ride).turbo){
       const boost=Math.round((ride.boost||0)*100);
       $('weapon').textContent=(tuneFor(ride).turbo===2?'TRACK TURBO':'STREET TURBO')+'  /  BOOST '+boost+'%';
     }
